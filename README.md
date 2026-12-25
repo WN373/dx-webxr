@@ -1,0 +1,13 @@
+# dx-webxr
+
+打开网页就能打的 VR 圆屏音游播放器，用自己导入的谱。
+
+An unofficial, fan-made round-screen rhythm game player for WebXR headsets and browsers.
+
+**代码还在整理，暂时没有上传。** The code has not been uploaded yet.
+
+## 声明
+
+- 本项目由爱好者制作，与 SEGA、华立等公司没有任何关系，也未获得它们的授权或认可。
+- maimai、舞萌 DX 等名称和商标归各自权利人所有，这里只用来说明玩法和谱面格式的兼容性。
+- 不附带官方的曲目、谱面、美术或音效，也不提供下载。
