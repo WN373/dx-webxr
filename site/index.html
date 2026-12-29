@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#5367dc"><meta name="description" content="圆屏加八个按键的 VR 音游播放器：头显浏览器打开就能打，支持导入 simai / ADX 谱包。"><title>dx-webxr</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%2326308a' stroke='%23ffd05a' stroke-width='5'/%3E%3C/svg%3E"><link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
+<body>
+<dialog id="scores" aria-labelledby="scoreTitle">
+<div class="scoreTop"><h2 id="scoreTitle">个人成绩</h2><button id="closeScores">关闭</button></div>
+<div class="scoreTop"><select id="group" aria-label="成绩排序"><option value="all">最近游玩</option><option value="best">各谱面最佳</option><option value="partial">未完成</option></select><select id="filter" aria-label="游玩模式"><option value="">全部模式</option><option>贴墙</option><option>VR</option><option>网页</option></select></div>
+<p id="stats"></p><div id="rounds"></div></dialog>
+<main id="stage" data-mode="idle">
+<div id="scene"></div>
+<header><h1>dx-webxr</h1><div class="corner"><button id="mute" aria-pressed="false">静音</button><button id="wall" hidden title="仅限徒手，双手食指轻触空墙定位">贴墙实验</button><button id="manualWall" hidden title="仅限徒手。不验证扫描结果，请先确认墙面平整空旷">手动定位</button><button id="mr" hidden title="看得见自己的房间，只留机台">透视</button><button id="xr" hidden>进入 VR</button></div></header>
+<p id="toast" role="status" hidden></p>
+<p id="loading" role="status">正在搭机台…</p>
+
+<section id="menu" aria-label="开始">
+  <button class="primary" id="join">开始打歌</button>
+  <button id="tune">校正延迟</button>
+  <fieldset id="seats"><legend class="sr">坐哪边</legend></fieldset>
+  <button id="personal">个人成绩</button>
+  <p id="novr" hidden>想在 VR 里打：用头显里支持 WebXR 的浏览器打开这个网页</p>
+</section>
+
+<section id="game" aria-label="打歌" hidden>
+  <div id="hud" aria-hidden="true"><b id="score">0.00%</b><span id="combo"></span></div>
+  <div id="disc"></div>
+  <div id="moves"><button id="leave">退出</button><p id="tip"></p></div>
+  <div id="after" hidden><button class="primary" id="resume" hidden>继续</button><button class="primary" id="retry">再来一次</button><button class="primary" id="fix" hidden></button><button id="done">返回</button><button id="discard" hidden>忽略本局并退出</button></div>
+</section>
+
+<section id="watch" aria-label="谱面预览和选歌">
+  <button id="play" disabled>预览谱面</button><button id="restart">从头</button>
+  <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="播放位置"><span id="time">0.0 s</span>
+  <label class="upload" id="import">导入谱包<input id="file" type="file" aria-label="导入 adx 或 zip 谱包"></label>
+  <label id="trackwrap">曲目 <select id="track"></select></label><label>谱面 <select id="diff"></select></label>
+  <details><summary>更多</summary><div>
+    <label>背景视频（BGA）<input id="bga" type="checkbox" autocomplete="off" disabled></label>
+    <label>视角 <select id="view"><option value="front">正面</option><option value="shot">斜前方</option><option value="close">近看</option></select></label>
+    <label>流速 <span><output id="speedout"></output><input id="speed" type="range" min="2.75" max="9" step="0.25"></span></label>
+    <label>打击特效 <select id="glow"></select></label>
+    <label>声音延迟 <span><output id="soundout"></output><input id="sound" type="range" min="-6" max="24" step="0.1"></span></label>
+    <label>判定延迟 <span><output id="judgeout"></output><input id="judge" type="range" min="-15" max="15" step="0.1"></span></label>
+    <label>音乐 <span><output id="musicout"></output><input id="music" type="range" min="0" max="1" step="0.1"></span></label>
+    <label>PERFECT 音 <span><select id="perfectTone" aria-label="PERFECT 音音高"></select><input id="perfect" type="range" min="0" max="1" step="0.1" aria-label="PERFECT 音音量"></span></label>
+    <label>普通击中音 <span><select id="normalTone" aria-label="普通击中音音高"></select><input id="normal" type="range" min="0" max="1" step="0.1" aria-label="普通击中音音量"></span></label>
+    <label>碰按键音 <span><output id="cueKeyout"></output><input id="cueKey" type="range" min="0" max="1.5" step="0.1"></span></label>
+    <label>碰屏幕音 <span><output id="cuePadout"></output><input id="cuePad" type="range" min="0" max="1.5" step="0.1"></span></label>
+    <label>触碰音色 <select id="cueStyle"></select></label>
+    <label>正解音 <span><output id="guideout"></output><input id="guide" type="range" min="0" max="1" step="0.1"></span></label>
+    <label>正解音偏移 <span><output id="guideShiftout"></output><input id="guideShift" type="range" min="-6" max="6" step="0.1"></span></label>
+    <p>总显示 LATE 就调大判定延迟，总显示 FAST 就调小；声音比音符晚就调大声音延迟。一档是 60 帧下的 0.1 帧，选中滑条后可以用方向键逐档调。边看边听的“音画对齐”只在 VR 面板的“手感”页里有。</p>
+    <button id="demo">清空导入的谱</button>
+    <p id="status" role="status"></p>
+    <p>非官方爱好者项目，与 SEGA、华立等公司无关。不附带官方曲目和谱面；导入谱包时，请只使用你有权使用的音乐与谱面。</p>
+    <div id="help">
+    <h2>网页上怎么打</h2>
+    <p>用鼠标或手指直接点圆盘，最外圈算按键。键盘按方位对应八个键，从右上角顺时针是 <kbd>I</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>.</kbd> <kbd>X</kbd> <kbd>S</kbd> <kbd>W</kbd> <kbd>E</kbd>，也可以用 <kbd>1</kbd> 到 <kbd>8</kbd>；<kbd>D</kbd> 或 <kbd>K</kbd> 是正中间。键盘划不了星星，星星到终点时按那个方向的键就行。</p>
+    <p>切走页面会自动暂停，<kbd>Esc</kbd> 暂停，再按一次退出。退出的那一局会记成“未完成”，不想留就点“忽略本局并退出”。成绩只存在你的浏览器里。</p>
+    <h2>导入谱包</h2>
+    <p>认 simai 写法的 maidata.txt，以及装着它的 ADX / zip 包，导入后就能预览和打。包里有 pv 或 bga 视频的，可以打开背景视频。谱包只存在你的浏览器里，下次打开还在，不会上传。</p>
+    </div>
+    <div id="xrhelp" hidden>
+    <h2>进 VR</h2>
+    <p>带 WebXR 浏览器的头显都可以试，主要在 Quest 上用过，PICO 没有实测。“进入 VR”先看到游戏厅，“透视”直接看到自己的房间；头显支持透视时，两个入口都可能请求权限，在“位置”页或暂停选单里可以随时切换游戏厅、暗透视和全透视。透视时在“位置”页点“放到地上”，机台就按真实高度立在你的地板上。</p>
+    <p>机台按真实大小摆在你面前，坐下或站起来停一秒会自动换到合适的高度，两种姿势的位置分开记住。</p>
+    <h2>开始和打歌</h2>
+    <p>用手（放下手柄）或手柄直接碰屏幕和按键。没开始时随便拍可以试手感，按住屏幕中间约一秒，或按右手的 A 开始。够不着时，也可以隔着一段距离用手柄射线指着屏幕，扣扳机打，按住拖动能划星星。</p>
+    <p>打歌时有两个辅助，用哪个键在“手感”页自己选（扳机、侧键、A / X 或关掉）。“吸附”：手在屏幕前按一下，就打中垂直最近的按键，按住能接长条、划星星，默认用扳机。“放宽”：按住它拍，差一点没碰到（12 厘米以内）也算拍到，默认用 A（左手是 X）。其他键单按都不起作用，免得误碰。</p>
+    <h2>暂停和退出</h2>
+    <p>按住 B（或 Y）一秒，或按一下左手柄的菜单键；徒手时按住右边的“暂停”。然后选继续、从头再来、退出并保留记录，或忽略本局并退出。摘下头显或打开头显菜单也会自动暂停。结算时按 B 离开。</p>
+    <h2>右手边的面板</h2>
+    <p>“选歌”换歌、换难度、校正延迟；“位置”选 1P 还是 2P，调高低、远近、左右和大小；“手感”调流速和延迟，声音和画面对不上就点里面的“先对齐声音和画面”；“声音”调音乐、判定音和正解音；“触碰”调碰到按键和屏幕的声音、震动，“试一下震动”会让两只手柄用最大力度震一下；“成绩”看以前打过的。</p>
+    <p>翻到“位置”页后，按住手柄侧键可以拖动机台；用手玩就捏住面板标题栏拖。导入谱包要在网页里选文件：点面板上的“导入”会退回网页。</p>
+    <h2>贴墙实验</h2>
+    <p>把盘面贴到真的墙上，只能徒手。找一块平整、没有障碍的空墙，左右食指相距约 40 厘米同时轻触，停稳后再轻触中间的圆点。手指碰到的是真的墙，轻点就行，不要用力拍。</p>
+    <p>默认会核对头显扫描到的墙。没扫描过就选“手动定位”，定位时拇指和食指捏合 1 秒也能切换；手动定位不核对墙面，请自己先确认。</p>
+    <h2>摇杆和按键</h2>
+    <p>没开始时：左摇杆走动，右摇杆每推一下转 30 度，按下摇杆或点“回到机台”就回来；左手 X 换歌，B / Y 或菜单键随时把选单叫到面前，再按收回，走动时选单会跟着你。</p>
+    <p>暂停和结算时：左摇杆调机台的远近和左右，右摇杆调高低。</p>
+    </div>
+    <h2>用到的开源项目</h2>
+    <p>音符画面与触控判定用 <a href="https://github.com/AdingApkgg/wm">wmai</a> 和落雪的 <a href="https://github.com/Lxns-Network/maimai-prober-frontend">maimai-chart-engine</a>，判定与几何规则参照 <a href="https://github.com/Project-Fukakai/simai_flutter">simai_flutter</a>，判定时间窗口参考 <a href="https://github.com/Minepig/MaiMuriDX/blob/master/docs/开发笔记.md">MaiMuriDX 的公开研究</a>；3D 画面用 <a href="https://github.com/mrdoob/three.js">three.js</a>，解压用 <a href="https://github.com/101arrowz/fflate">fflate</a>。判定音和正解音取自落雪的 maimai-prober-frontend。</p>
+  </div></details>
+</section>
+</main><script type="module" src="./gallery.mjs"></script></body></html>

@@ -1,0 +1,21 @@
+node_modules/
+artifacts/
+
+# 商业谱包不进仓库；测试用的谱包由 tests/helpers/fixtures.mjs 现场生成
+*.adx
+
+# 上游源码，见 tools/engine-bundle/README.md
+tools/engine-bundle/upstream/
+
+# 密钥与本机配置
+.env*
+!.env.example
+.openai/
+.claude/
+.vscode/
+.idea/
+
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

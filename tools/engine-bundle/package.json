@@ -1,0 +1,15 @@
+{
+  "name": "dx-webxr-engine-bundle",
+  "private": true,
+  "description": "把 wmai 的盘面渲染与判定内核打包成 site/vendor/maiengine.mjs",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "ts-pattern": "5.9.2"
+  }
+}

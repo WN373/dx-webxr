@@ -1,0 +1,21 @@
+{
+  "name": "dx-webxr",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "setup": "playwright-core install --only-shell chromium",
+    "test": "node scripts/test.mjs tests/unit tests/vr tests/page",
+    "test:unit": "node scripts/test.mjs tests/unit",
+    "test:vr": "node scripts/test.mjs tests/vr",
+    "test:page": "node scripts/test.mjs tests/page"
+  },
+  "devDependencies": {
+    "iwer": "2.0.1",
+    "playwright-core": "1.66.1"
+  }
+}
